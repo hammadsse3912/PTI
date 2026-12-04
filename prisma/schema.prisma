@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id               String         @id
+  email            String         @unique
+  name             String
+  passwordHash     String
+  plan             String         @default("professional")
+  welcomeSeen      Boolean        @default(false)
+  activeBusinessId String?
+  createdAt        DateTime       @default(now())
+  sessions         Session[]
+  subscription     Subscription?
+  businesses       Business[]
+  clients          Client[]
+  invoices         Invoice[]
+}
+
+model Session {
+  id        String   @id
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Subscription {
+  id                 String  @id
+  userId             String  @unique
+  plan               String
+  status             String  @default("active")
+  provider           String  @default("none")
+  providerCustomerId String?
+  user               User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Business {
+  id                  String    @id
+  userId              String
+  name                String
+  email               String    @default("")
+  phone               String    @default("")
+  address             String    @default("")
+  taxId               String    @default("")
+  defaultCurrency     String    @default("USD")
+  defaultTaxRate      Float     @default(0)
+  paymentInstructions String    @default("")
+  accent              String    @default("#1c6b4a")
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  invoices            Invoice[]
+
+  @@index([userId])
+}
+
+model Client {
+  id       String    @id
+  userId   String
+  name     String
+  email    String    @default("")
+  address  String    @default("")
+  currency String    @default("USD")
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  invoices Invoice[]
+
+  @@index([userId])
+}
+
+model Invoice {
+  id         String     @id
+  userId     String
+  businessId String
+  clientId   String
+  number     String
+  status     String
+  currency   String
+  issueDate  String
+  dueDate    String
+  taxRate      Float    @default(0)
+  discountRate     Float  @default(0)
+  discountAmount   Float  @default(0)
+  shippingAmount   Float  @default(0)
+  exchangeRate     Float  @default(0)
+  exchangeCurrency String @default("")
+  issuerName       String @default("")
+  notes      String     @default("")
+  prompt     String?
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  business   Business   @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  client     Client     @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  items      LineItem[]
+
+  @@unique([userId, number])
+  @@index([userId])
+}
+
+model LineItem {
+  id          String  @id
+  invoiceId   String
+  description String
+  quantity    Float
+  rate        Float
+  taxRate     Float   @default(0)
+  position    Int
+  invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+}
